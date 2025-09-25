@@ -1,0 +1,27 @@
+{
+  "AAPL": {
+    "shares": 10,
+    "cost_basis": 145.5,
+    "last_updated": "2025-09-25T12:19:06.127103"
+  },
+  "GOOGL": {
+    "shares": 5,
+    "cost_basis": 2750.0,
+    "last_updated": "2025-09-25T12:19:06.127223"
+  },
+  "SPY": {
+    "shares": 20,
+    "cost_basis": 425.0,
+    "last_updated": "2025-09-25T12:19:06.127299"
+  },
+  "TSLA": {
+    "shares": 8,
+    "cost_basis": 220.0,
+    "last_updated": "2025-09-25T12:19:06.127373"
+  },
+  "MSFT": {
+    "shares": 15,
+    "cost_basis": 310.0,
+    "last_updated": "2025-09-25T12:19:06.127447"
+  }
+}

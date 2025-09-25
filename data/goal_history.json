@@ -1,0 +1,26 @@
+[
+  {
+    "goal_id": "17b0d5ab",
+    "amount": 6500.0,
+    "note": "Goal created",
+    "timestamp": "2025-09-25T12:19:06.127635"
+  },
+  {
+    "goal_id": "802b06f5",
+    "amount": 2200.0,
+    "note": "Goal created",
+    "timestamp": "2025-09-25T12:19:06.127857"
+  },
+  {
+    "goal_id": "351a9c15",
+    "amount": 3100.0,
+    "note": "Goal created",
+    "timestamp": "2025-09-25T12:19:06.128050"
+  },
+  {
+    "goal_id": "aa061d8a",
+    "amount": 4500.0,
+    "note": "Goal created",
+    "timestamp": "2025-09-25T12:19:06.128260"
+  }
+]

@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}Goals - Personal Finance{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="fas fa-bullseye me-2"></i>Financial Goals
+        </h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+            <i class="fas fa-plus me-1"></i>Add Goal
+        </button>
+    </div>
+
+    <!-- Goals Grid -->
+    {% if goals %}
+    <div class="row">
+        {% for goal in goals %}
+        {% set progress_pct = (goal.current_amount / goal.target_amount * 100) if goal.target_amount > 0 else 0 %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">{{ goal.name }}</h6>
+                        <span class="badge {% if goal.status == 'active' %}bg-success{% elif goal.status == 'completed' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ goal.status|title }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="text-muted">Progress</small>
+                            <small class="text-muted">{{ "{:.1f}".format(progress_pct) }}%</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar {% if progress_pct >= 100 %}bg-success{% elif progress_pct >= 75 %}bg-info{% elif progress_pct >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 role="progressbar" style="width: {{ progress_pct }}%">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <h6 class="text-success">${{ "{:,.0f}".format(goal.current_amount) }}</h6>
+                                <small class="text-muted">Current</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="text-primary">${{ "{:,.0f}".format(goal.target_amount) }}</h6>
+                            <small class="text-muted">Target</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i>Target Date: {{ goal.target_date }}
+                        </small>
+                        {% if goal.category %}
+                        <br>
+                        <small class="text-muted">
+                            <i class="fas fa-tag me-1"></i>{{ goal.category }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-primary flex-fill" 
+                                onclick="updateGoalProgress('{{ goal.id }}', '{{ goal.name }}')">
+                            <i class="fas fa-plus me-1"></i>Update
+                        </button>
+                        <button class="btn btn-sm btn-outline-info flex-fill"
+                                onclick="viewGoalDetails('{{ goal.id }}')">
+                            <i class="fas fa-eye me-1"></i>Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center p-5">
+        <i class="fas fa-bullseye fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">No Financial Goals Set</h4>
+        <p class="text-muted">Set your first financial goal to start tracking your progress</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+            <i class="fas fa-plus me-1"></i>Add Your First Goal
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- Goal Progress Summary -->
+    {% if goals %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Goals Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <h4 class="text-primary">{{ goals|selectattr("status", "equalto", "active")|list|length }}</h4>
+                            <p class="text-muted">Active Goals</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h4 class="text-success">{{ goals|selectattr("status", "equalto", "completed")|list|length }}</h4>
+                            <p class="text-muted">Completed Goals</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h4 class="text-info">${{ "{:,.0f}".format(goals|sum(attribute='current_amount')) }}</h4>
+                            <p class="text-muted">Total Saved</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h4 class="text-warning">${{ "{:,.0f}".format(goals|sum(attribute='target_amount')) }}</h4>
+                            <p class="text-muted">Total Target</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Add Goal Modal -->
+    <div class="modal fade" id="addGoalModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus me-2"></i>Add Financial Goal
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addGoalForm">
+                        <div class="mb-3">
+                            <label for="goalName" class="form-label">Goal Name</label>
+                            <input type="text" class="form-control" id="goalName" placeholder="e.g., Emergency Fund" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="goalTarget" class="form-label">Target Amount ($)</label>
+                            <input type="number" class="form-control" id="goalTarget" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="goalCurrent" class="form-label">Current Amount ($)</label>
+                            <input type="number" class="form-control" id="goalCurrent" value="0" step="0.01">
+                        </div>
+                        <div class="mb-3">
+                            <label for="goalDate" class="form-label">Target Date</label>
+                            <input type="date" class="form-control" id="goalDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="goalCategory" class="form-label">Category</label>
+                            <select class="form-control" id="goalCategory" required>
+                                <option value="">Select Category</option>
+                                <option value="Emergency Fund">Emergency Fund</option>
+                                <option value="Retirement">Retirement</option>
+                                <option value="Vacation">Vacation</option>
+                                <option value="Home">Home</option>
+                                <option value="Education">Education</option>
+                                <option value="Car">Car</option>
+                                <option value="Investment">Investment</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addGoal()">
+                        <i class="fas fa-plus me-1"></i>Add Goal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Progress Modal -->
+    <div class="modal fade" id="updateProgressModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus me-2"></i>Update Progress
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="goalNameDisplay" class="fw-bold"></p>
+                    <form id="updateProgressForm">
+                        <div class="mb-3">
+                            <label for="progressAmount" class="form-label">Add Amount ($)</label>
+                            <input type="number" class="form-control" id="progressAmount" step="0.01" required>
+                            <div class="form-text">Enter the amount to add to this goal</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitProgressUpdate()">
+                        <i class="fas fa-plus me-1"></i>Update Progress
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentGoalId = null;
+
+    function addGoal() {
+        const name = document.getElementById('goalName').value;
+        const target = parseFloat(document.getElementById('goalTarget').value);
+        const current = parseFloat(document.getElementById('goalCurrent').value || 0);
+        const date = document.getElementById('goalDate').value;
+        const category = document.getElementById('goalCategory').value;
+
+        if (!name || !target || !date || !category) {
+            alert('Please fill in all required fields');
+            return;
+        }
+
+        fetch('/add_goal', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: name,
+                target_amount: target,
+                current_amount: current,
+                target_date: date,
+                category: category
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error adding goal: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error adding goal');
+        });
+    }
+
+    function updateGoalProgress(goalId, goalName) {
+        currentGoalId = goalId;
+        document.getElementById('goalNameDisplay').textContent = 'Update progress for: ' + goalName;
+        document.getElementById('progressAmount').value = '';
+        
+        const modal = new bootstrap.Modal(document.getElementById('updateProgressModal'));
+        bootstrap.Modal.getInstance(document.getElementById('addGoalModal'))?.hide();
+        modal.show();
+    }
+
+    function submitProgressUpdate() {
+        const amount = parseFloat(document.getElementById('progressAmount').value);
+
+        if (!amount || amount <= 0) {
+            alert('Please enter a valid amount');
+            return;
+        }
+
+        fetch('/update_goal_progress', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                goal_id: currentGoalId,
+                amount: amount
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error updating progress: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating progress');
+        });
+    }
+
+    function viewGoalDetails(goalId) {
+        // This could open a detailed view or analytics for the goal
+        alert('Goal details view would open here for goal: ' + goalId);
+    }
+</script>
+{% endblock %}

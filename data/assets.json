@@ -1,0 +1,22 @@
+{
+  "cash_accounts": {
+    "checking": 75000,
+    "savings": 0.0,
+    "money_market": 0.0
+  },
+  "investment_accounts": {
+    "brokerage": 0.0,
+    "retirement_401k": 0.0,
+    "ira": 0.0,
+    "roth_ira": 0.0
+  },
+  "real_estate": {
+    "primary_residence": 0.0,
+    "rental_properties": 0.0
+  },
+  "other_assets": {
+    "vehicles": 0.0,
+    "personal_property": 0.0,
+    "collectibles": 0.0
+  }
+}

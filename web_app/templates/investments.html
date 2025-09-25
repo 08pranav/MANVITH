@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Investments - Personal Finance{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="fas fa-chart-pie me-2"></i>Investment Portfolio
+        </h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addInvestmentModal">
+            <i class="fas fa-plus me-1"></i>Add Investment
+        </button>
+    </div>
+
+    <!-- Portfolio Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3 class="card-title">Portfolio Value</h3>
+                    <h2>${{ "{:,.2f}".format(portfolio_value) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3 class="card-title">Total Gain/Loss</h3>
+                    <h2 class="{% if performance.get('total_gain_loss', 0) >= 0 %}text-white{% else %}text-warning{% endif %}">
+                        ${{ "{:,.2f}".format(performance.get('total_gain_loss', 0)) }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3 class="card-title">Return %</h3>
+                    <h2 class="{% if performance.get('total_return_percentage', 0) >= 0 %}text-white{% else %}text-warning{% endif %}">
+                        {{ "{:.2f}".format(performance.get('total_return_percentage', 0)) }}%
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Portfolio Holdings -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-wallet me-2"></i>Holdings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if portfolio %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Shares</th>
+                                    <th>Purchase Price</th>
+                                    <th>Current Price</th>
+                                    <th>Market Value</th>
+                                    <th>Gain/Loss</th>
+                                    <th>Return %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for investment in portfolio %}
+                                {% set current_price = investment.get('current_price', investment.purchase_price) %}
+                                {% set market_value = investment.shares * current_price %}
+                                {% set cost_basis = investment.shares * investment.purchase_price %}
+                                {% set gain_loss = market_value - cost_basis %}
+                                {% set return_pct = (gain_loss / cost_basis * 100) if cost_basis > 0 else 0 %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ investment.symbol }}</strong>
+                                    </td>
+                                    <td>{{ investment.shares }}</td>
+                                    <td>${{ "{:.2f}".format(investment.purchase_price) }}</td>
+                                    <td>${{ "{:.2f}".format(current_price) }}</td>
+                                    <td>${{ "{:,.2f}".format(market_value) }}</td>
+                                    <td class="{% if gain_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        ${{ "{:,.2f}".format(gain_loss) }}
+                                    </td>
+                                    <td class="{% if return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ "{:.2f}".format(return_pct) }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center p-5">
+                        <i class="fas fa-chart-pie fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No Investments Found</h4>
+                        <p class="text-muted">Add your first investment to start tracking your portfolio</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addInvestmentModal">
+                            <i class="fas fa-plus me-1"></i>Add Investment
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Portfolio Distribution Chart -->
+    {% if portfolio %}
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Portfolio Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="portfolioDistributionChart" class="chart-container">
+                        <div class="text-center p-4">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Performance Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted">Best Performer</h6>
+                                <h5 class="text-success">{{ performance.get('best_performer', 'N/A') }}</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted">Worst Performer</h6>
+                                <h5 class="text-danger">{{ performance.get('worst_performer', 'N/A') }}</h5>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted">Largest Position</h6>
+                                <h5>{{ performance.get('largest_position', 'N/A') }}</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted">Holdings Count</h6>
+                                <h5>{{ portfolio|length }}</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Add Investment Modal -->
+    <div class="modal fade" id="addInvestmentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus me-2"></i>Add Investment
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addInvestmentForm">
+                        <div class="mb-3">
+                            <label for="investmentSymbol" class="form-label">Stock Symbol</label>
+                            <input type="text" class="form-control" id="investmentSymbol" placeholder="e.g., AAPL, MSFT" required>
+                            <div class="form-text">Enter the stock ticker symbol</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="investmentShares" class="form-label">Number of Shares</label>
+                            <input type="number" class="form-control" id="investmentShares" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="investmentPrice" class="form-label">Purchase Price per Share ($)</label>
+                            <input type="number" class="form-control" id="investmentPrice" step="0.01" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addInvestment()">
+                        <i class="fas fa-plus me-1"></i>Add Investment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load portfolio distribution chart
+    document.addEventListener('DOMContentLoaded', function() {
+        loadChart('portfolio', 'portfolioDistributionChart');
+    });
+
+    function loadChart(chartType, containerId) {
+        fetch(`/api/chart/${chartType}`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById(containerId);
+                if (data.image) {
+                    container.innerHTML = `<img src="${data.image}" class="img-fluid" alt="${chartType} chart">`;
+                } else {
+                    container.innerHTML = `<div class="text-center p-4 text-muted">
+                        <i class="fas fa-chart-bar fa-3x mb-2"></i>
+                        <p>No data available for ${chartType} chart</p>
+                    </div>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading chart:', error);
+            });
+    }
+
+    function addInvestment() {
+        const symbol = document.getElementById('investmentSymbol').value.toUpperCase();
+        const shares = parseFloat(document.getElementById('investmentShares').value);
+        const price = parseFloat(document.getElementById('investmentPrice').value);
+
+        if (!symbol || !shares || !price) {
+            alert('Please fill in all fields');
+            return;
+        }
+
+        fetch('/add_investment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                symbol: symbol,
+                shares: shares,
+                purchase_price: price
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error adding investment: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error adding investment');
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Personal Finance{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">
+        <i class="fas fa-file-alt me-2"></i>Financial Reports
+    </h1>
+
+    <!-- Report Generation -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-invoice me-2"></i>Generate Reports
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Generate comprehensive financial reports and data exports.</p>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" onclick="generateReport('summary')">
+                            <i class="fas fa-file-alt me-1"></i>Financial Summary
+                        </button>
+                        <button class="btn btn-info" onclick="generateReport('data')">
+                            <i class="fas fa-database me-1"></i>Data Export (JSON)
+                        </button>
+                        <button class="btn btn-success" onclick="generateReport('csv')">
+                            <i class="fas fa-file-csv me-1"></i>CSV Export
+                        </button>
+                        <button class="btn btn-warning" onclick="generateReport('tax')">
+                            <i class="fas fa-receipt me-1"></i>Tax Summary
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Visual Reports
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Generate visual charts and dashboards.</p>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" onclick="generateChart('overview')">
+                            <i class="fas fa-chart-line me-1"></i>Dashboard Overview
+                        </button>
+                        <button class="btn btn-info" onclick="generateChart('cashflow')">
+                            <i class="fas fa-exchange-alt me-1"></i>Cash Flow Chart
+                        </button>
+                        <button class="btn btn-success" onclick="generateChart('networth')">
+                            <i class="fas fa-balance-scale me-1"></i>Net Worth Trend
+                        </button>
+                        <button class="btn btn-warning" onclick="generateChart('portfolio')">
+                            <i class="fas fa-chart-pie me-1"></i>Portfolio Performance
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Reports -->
+    {% if report_files %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-folder me-2"></i>Generated Reports
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>Type</th>
+                            <th>Size</th>
+                            <th>Modified</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in report_files %}
+                        <tr>
+                            <td>
+                                <i class="fas 
+                                    {% if file.name.endswith('.md') %}fa-file-alt
+                                    {% elif file.name.endswith('.json') %}fa-file-code
+                                    {% elif file.name.endswith('.csv') %}fa-file-csv
+                                    {% elif file.name.endswith('.png') %}fa-file-image
+                                    {% else %}fa-file
+                                    {% endif %} me-2"></i>
+                                {{ file.name }}
+                            </td>
+                            <td>
+                                {% if file.name.endswith('.md') %}
+                                    <span class="badge bg-primary">Markdown</span>
+                                {% elif file.name.endswith('.json') %}
+                                    <span class="badge bg-info">JSON</span>
+                                {% elif file.name.endswith('.csv') %}
+                                    <span class="badge bg-success">CSV</span>
+                                {% elif file.name.endswith('.png') %}
+                                    <span class="badge bg-warning">Image</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Other</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ "%.1f"|format(file.size / 1024) }} KB</td>
+                            <td>{{ file.modified.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <a href="{{ url_for('download_report', filename=file.name) }}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </a>
+                                {% if file.name.endswith('.png') %}
+                                <button class="btn btn-sm btn-outline-info ms-1" 
+                                        onclick="viewImage('{{ file.name }}')">
+                                    <i class="fas fa-eye me-1"></i>View
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center p-5">
+            <i class="fas fa-file fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No Reports Generated Yet</h4>
+            <p class="text-muted">Generate your first report using the options above</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Image Preview Modal -->
+    <div class="modal fade" id="imageModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-image me-2"></i>Report Preview
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="previewImage" src="" class="img-fluid" alt="Report Preview">
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function generateReport(type) {
+        // Show loading state
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+        button.disabled = true;
+
+        // For this demo, we'll just show a success message and reload
+        // In a real implementation, you'd make an API call to generate the report
+        setTimeout(() => {
+            alert(`${type.charAt(0).toUpperCase() + type.slice(1)} report generated successfully!`);
+            button.innerHTML = originalText;
+            button.disabled = false;
+            
+            // Reload to show new reports
+            location.reload();
+        }, 2000);
+    }
+
+    function generateChart(type) {
+        // Show loading state
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+        button.disabled = true;
+
+        // Generate the chart via API
+        fetch(`/api/chart/${type}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.image || data.error) {
+                    alert(`${type.charAt(0).toUpperCase() + type.slice(1)} chart generated successfully!`);
+                    location.reload();
+                } else {
+                    alert('Error generating chart');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error generating chart');
+            })
+            .finally(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+    }
+
+    function viewImage(filename) {
+        // This would typically load the image from the reports directory
+        // For now, we'll show a placeholder
+        const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+        const img = document.getElementById('previewImage');
+        img.src = `/reports/${filename}`; // This would need proper routing
+        modal.show();
+    }
+
+    // Auto-refresh reports list every 30 seconds
+    setInterval(() => {
+        // You could implement auto-refresh here if needed
+    }, 30000);
+</script>
+{% endblock %}

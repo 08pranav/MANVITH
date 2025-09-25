@@ -1,0 +1,46 @@
+{
+  "17b0d5ab": {
+    "id": "17b0d5ab",
+    "name": "Emergency Fund",
+    "description": "",
+    "target_amount": 10000.0,
+    "current_amount": 6500.0,
+    "target_date": "2024-12-31",
+    "created_date": "2025-09-25",
+    "last_updated": "2025-09-25T12:19:06.127549",
+    "status": "active"
+  },
+  "802b06f5": {
+    "id": "802b06f5",
+    "name": "Vacation Fund",
+    "description": "",
+    "target_amount": 5000.0,
+    "current_amount": 2200.0,
+    "target_date": "2024-08-15",
+    "created_date": "2025-09-25",
+    "last_updated": "2025-09-25T12:19:06.127763",
+    "status": "active"
+  },
+  "351a9c15": {
+    "id": "351a9c15",
+    "name": "New Car Down Payment",
+    "description": "",
+    "target_amount": 8000.0,
+    "current_amount": 3100.0,
+    "target_date": "2025-03-01",
+    "created_date": "2025-09-25",
+    "last_updated": "2025-09-25T12:19:06.127957",
+    "status": "active"
+  },
+  "aa061d8a": {
+    "id": "aa061d8a",
+    "name": "Home Improvement",
+    "description": "",
+    "target_amount": 15000.0,
+    "current_amount": 4500.0,
+    "target_date": "2025-06-30",
+    "created_date": "2025-09-25",
+    "last_updated": "2025-09-25T12:19:06.128163",
+    "status": "active"
+  }
+}
